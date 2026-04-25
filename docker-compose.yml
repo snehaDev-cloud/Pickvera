@@ -1,0 +1,21 @@
+# OPTIONAL — not required for local dev. The app uses SQLite (file:./prisma/dev.db)
+# by default. Use this only if you want a real PostgreSQL server in Docker.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: plotvera
+      POSTGRES_PASSWORD: plotvera
+      POSTGRES_DB: plotvera
+    ports:
+      - "5432:5432"
+    volumes:
+      - plotvera_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plotvera -d plotvera"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  plotvera_pg:

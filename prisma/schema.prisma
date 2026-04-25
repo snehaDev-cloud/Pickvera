@@ -1,0 +1,125 @@
+// https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum ContentKind {
+  MOVIE
+  SERIES
+}
+
+enum StoryType {
+  CONTINUOUS
+  ANTHOLOGY
+}
+
+enum SeriesStatus {
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+model Content {
+  id                     String   @id
+  kind                   ContentKind
+  title                  String
+  tagline                String
+  releaseYear            Int
+  genre                  String
+  posterUrl              String
+  backdropUrl            String
+  synopsis               String
+  reviewSpoilerFree      String
+  reviewSpoiler          String
+  directorOrShowrunner   String
+  cast                   Json
+  country                String
+  language               String
+  ratingAuthor           Float
+  ratingImdb             Float
+  ratingUsers            Float
+  isFeatured             Boolean  @default(false)
+
+  runtimeLabel           String?
+  certificate            String?
+
+  seasonCount            Int?
+  storyType              StoryType?
+  seriesStatus           SeriesStatus?
+
+  seasons                Season[]
+  contentTags            ContentTag[]
+  userRatings            UserRating[]
+  communityRecommendations CommunityRecommendation[]
+
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@index([kind, releaseYear])
+  @@index([ratingAuthor])
+}
+
+model Season {
+  id           String  @id @default(cuid())
+  contentId    String
+  content      Content @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  seasonNumber Int
+  ratingAuthor Float
+  releaseYear  Int
+  episodeCount Int
+
+  @@unique([contentId, seasonNumber])
+}
+
+model Tag {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  contentTags ContentTag[]
+}
+
+model ContentTag {
+  contentId String
+  tagId     String
+  content   Content @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([contentId, tagId])
+}
+
+model CommunityRecommendation {
+  id               String   @id
+  title            String
+  voteCount        Int      @default(1)
+  lastVotedAt       DateTime @default(now())
+  normalizedTitle  String?
+
+  contentId        String?
+  content          Content? @relation(fields: [contentId], references: [id], onDelete: SetNull)
+
+  @@index([normalizedTitle])
+}
+
+model User {
+  id          String       @id @default(cuid())
+  email       String?      @unique
+  name        String?
+  userRatings UserRating[]
+}
+
+model UserRating {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contentId     String
+  content       Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  scoreOutOf10  Float
+  createdAt     DateTime @default(now())
+
+  @@unique([userId, contentId])
+}
